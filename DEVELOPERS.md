@@ -80,6 +80,14 @@ The Release publish gives one self-contained `WordOptimization.exe` (plus `appse
 
 `appsettings.json` is optional: without it the built-in defaults and the constants in `Common/AppConstants.cs` apply.
 
+## Automatic build (GitHub Actions)
+
+`.github/workflows/build.yml` runs the tests and publishes the exe on `windows-latest` on every push to `main`
+(download it under Actions → the run → Artifacts). To make a release: bump `<Version>` in `WordOptimization.csproj`,
+commit, then push a matching tag (`git tag v1.2.0`, `git push origin v1.2.0`). The workflow then creates the
+GitHub Release with `WordOptimization-<version>-win-x64.exe` and `.zip` (exe + `appsettings.json`).
+The Word integration tests are skipped there (no Word on the build server).
+
 ## Before distributing
 
 `AppConstants.SupportContact` is filled in. Fill in `AppConstants.HelpUrl` (or `Ui:SupportContact` / `Ui:HelpUrl` in

@@ -8,6 +8,11 @@ Az SAP-ból mentett **időkimutatási listában** (RTF) minden dolgozó lapját 
 - Az **eredeti fájl nem változik**: az eredmény új fájlba kerül, az eredeti mellé.
 - Telepíteni nem kell, rendszergazdai jog nem kell, internet nem kell. Csak a gépen lévő Microsoft Word.
 
+## Letöltés
+
+A kész program a GitHubon a **Releases** részben van: töltsd le a `WordOptimization-…-win-x64.exe` fájlt
+(vagy a `.zip`-et, és csomagold ki). Telepíteni nem kell, rendszergazdai jog sem kell.
+
 ## Használat (3 lépés)
 
 **1. Fájl kiválasztása** – húzd az SAP-ból mentett `.rtf` fájlt a program ablakába (vagy a program ikonjára),

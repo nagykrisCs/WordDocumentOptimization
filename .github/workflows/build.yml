@@ -1,0 +1,53 @@
+# Builds and tests on Windows on every push. Pushing a version tag (e.g. v1.2.0) also publishes
+# the portable exe as a GitHub Release: Releases → WordOptimization-<version>-win-x64.zip / .exe
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # creating the release
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Test
+        run: dotnet test Infrastructure/Tests/WordOptimization.Tests.csproj -c Debug --logger "console;verbosity=normal"
+
+      - name: Publish portable exe
+        run: dotnet publish WordOptimization.csproj -c Release -r win-x64 -o publish
+
+      - name: Package
+        shell: pwsh
+        run: |
+          [xml]$project = Get-Content WordOptimization.csproj
+          $version = ($project.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
+          $name = "WordOptimization-$version-win-x64"
+          Compress-Archive -Path publish/WordOptimization.exe, publish/appsettings.json -DestinationPath "$name.zip"
+          Copy-Item publish/WordOptimization.exe "$name.exe"
+          "NAME=$name" >> $env:GITHUB_ENV
+          "VERSION=$version" >> $env:GITHUB_ENV
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: |
+            ${{ env.NAME }}.zip
+            ${{ env.NAME }}.exe
+
+      - name: Create release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" "${{ env.NAME }}.zip" "${{ env.NAME }}.exe" --title "Word Optimization ${{ env.VERSION }}" --notes "Hordozható Windows-program, telepítés nélkül. Töltsd le a .zip-et, csomagold ki, és indítsd a WordOptimization.exe-t (vagy töltsd le csak az .exe-t)."

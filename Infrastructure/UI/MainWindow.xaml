@@ -1,0 +1,167 @@
+<Window x:Class="WordOptimization.Infrastructure.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:ui="clr-namespace:WordOptimization.Infrastructure.UI"
+        xmlns:conv="clr-namespace:WordOptimization.Infrastructure.UI.Converters"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=ui:MainViewModel}"
+        Title="Időkimutatás – dolgozók külön oldalra" Width="640" SizeToContent="Height"
+        ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+        FontSize="16" AllowDrop="True" UseLayoutRounding="True"
+        PreviewDragOver="OnPreviewDragOver" PreviewDrop="OnPreviewDrop"
+        Loaded="OnLoaded" Closing="OnClosing">
+
+    <Window.InputBindings>
+        <KeyBinding Key="Enter" Command="{Binding StartCommand}"/>
+        <KeyBinding Key="Escape" Command="{Binding CancelCommand}"/>
+        <KeyBinding Key="F1" Command="{Binding HelpCommand}"/>
+    </Window.InputBindings>
+
+    <Window.Resources>
+        <conv:EnumToVisibilityConverter x:Key="ScreenVisibility"/>
+        <conv:NullOrEmptyToVisibilityConverter x:Key="TextVisibility"/>
+        <BooleanToVisibilityConverter x:Key="BoolVisibility"/>
+
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="16,6"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="MinHeight" Value="38"/>
+        </Style>
+        <Style x:Key="BigButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="MinHeight" Value="60"/>
+            <Setter Property="Margin" Value="0"/>
+        </Style>
+        <Style TargetType="RadioButton">
+            <Setter Property="Margin" Value="0,0,28,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="20,16,20,12">
+
+        <!-- Header -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Button x:Name="HelpButton" DockPanel.Dock="Right" Content="?" FontWeight="Bold" Width="42" Margin="0"
+                    Command="{Binding HelpCommand}" ToolTip="Súgó (F1)" AutomationProperties.Name="Súgó"/>
+            <StackPanel>
+                <TextBlock Text="Időkimutatás szétválasztása" FontSize="24" FontWeight="SemiBold"/>
+                <TextBlock Text="Minden dolgozó lapja új oldalon kezdődik." Foreground="DimGray"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Footer -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding VersionText}" Foreground="Gray" FontSize="13" Margin="12,0,0,0"/>
+            <TextBlock Text="{Binding SupportContact}" Foreground="Gray" FontSize="13"/>
+        </DockPanel>
+
+        <!-- Info line (visible on every screen) -->
+        <Border DockPanel.Dock="Bottom" Background="#FFF6E0" BorderBrush="#E0C070" BorderThickness="1" CornerRadius="4"
+                Padding="10,6" Margin="0,12,0,0"
+                Visibility="{Binding InfoMessage, Converter={StaticResource TextVisibility}}">
+            <TextBlock Text="{Binding InfoMessage}" AutomationProperties.LiveSetting="Assertive"/>
+        </Border>
+
+        <Grid>
+            <!-- 1. Main screen -->
+            <StackPanel Visibility="{Binding Screen, Converter={StaticResource ScreenVisibility}, ConverterParameter=Main}">
+                <Border BorderBrush="#9AA7B8" BorderThickness="2" CornerRadius="6" Padding="14" Background="#F7F9FC">
+                    <DockPanel>
+                        <Button x:Name="BrowseButton" DockPanel.Dock="Right" Content="_Tallózás…" Margin="12,0,0,0"
+                                VerticalAlignment="Center" Command="{Binding BrowseCommand}"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Húzd ide az SAP-ból mentett .rtf fájlt (akár többet is)" Foreground="DimGray" FontSize="14"/>
+                            <TextBlock Text="{Binding SelectedFileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                       TextWrapping="NoWrap" ToolTip="{Binding SelectedFilesList}"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <TextBlock Text="Mit készítsen?" Margin="0,18,0,6"/>
+                <StackPanel Orientation="Horizontal" KeyboardNavigation.TabNavigation="Once">
+                    <RadioButton Content="_RTF" GroupName="Format" IsChecked="{Binding IsRtf}"/>
+                    <RadioButton Content="_PDF" GroupName="Format" IsChecked="{Binding IsPdf}"/>
+                    <RadioButton Content="_Mindkettő" GroupName="Format" IsChecked="{Binding IsBoth}"/>
+                </StackPanel>
+
+                <Button x:Name="StartButton" Content="_Indítás" Style="{StaticResource BigButton}" Margin="0,20,0,0"
+                        Command="{Binding StartCommand}" ToolTip="Enter"/>
+                <TextBlock Text="Az eredeti fájl nem változik." HorizontalAlignment="Center" Foreground="DimGray" Margin="0,8,0,0"/>
+            </StackPanel>
+
+            <!-- 2. Working -->
+            <StackPanel Visibility="{Binding Screen, Converter={StaticResource ScreenVisibility}, ConverterParameter=Working}">
+                <TextBlock Text="{Binding ProgressText}" FontSize="18" Margin="0,8,0,10" AutomationProperties.LiveSetting="Polite"/>
+                <ProgressBar Height="26" Minimum="0" Maximum="100" Value="{Binding ProgressPercent}"
+                             AutomationProperties.Name="Folyamat"/>
+                <TextBlock Text="A Microsoft Word a háttérben dolgozik. Nagy fájlnál ez néhány percig is tarthat."
+                           Foreground="DimGray" FontSize="14" Margin="0,8,0,16"/>
+                <Button x:Name="CancelButton" Content="Mégse" HorizontalAlignment="Left" MinWidth="120"
+                        Command="{Binding CancelCommand}" ToolTip="Esc"/>
+            </StackPanel>
+
+            <!-- 3. Result -->
+            <StackPanel Visibility="{Binding Screen, Converter={StaticResource ScreenVisibility}, ConverterParameter=Result}">
+                <TextBlock Text="{Binding ResultHeadline}" FontSize="22" FontWeight="SemiBold" Foreground="ForestGreen"/>
+                <TextBlock Text="{Binding ResultComparison}" Foreground="DimGray" Margin="0,4,0,0"
+                           Visibility="{Binding ResultComparison, Converter={StaticResource TextVisibility}}"/>
+                <TextBlock Text="{Binding ResultNote}" Foreground="DarkGoldenrod" Margin="0,8,0,0"
+                           Visibility="{Binding ResultNote, Converter={StaticResource TextVisibility}}"/>
+                <TextBlock Text="Elmentve az eredeti fájl mellé:" Margin="0,12,0,2"/>
+                <ItemsControl ItemsSource="{Binding ResultFiles}" Focusable="False" Margin="12,0,0,16">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" FontWeight="SemiBold" Margin="0,0,0,2"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <WrapPanel>
+                    <Button x:Name="OpenFileButton" Content="_Fájl megnyitása" Command="{Binding OpenFileCommand}" Margin="0,0,8,8"
+                            Visibility="{Binding IsSingleResult, Converter={StaticResource BoolVisibility}}"/>
+                    <Button x:Name="OpenFolderButton" Content="M_appa megnyitása" Command="{Binding OpenFolderCommand}" Margin="0,0,8,8"/>
+                    <Button Content="_Nyomtatás" Command="{Binding PrintCommand}" Margin="0,0,8,8"/>
+                    <Button Content="Ú_j fájl" Command="{Binding NewFileCommand}" Margin="0,0,8,8"/>
+                    <Button Content="_Hibás fájlok újra" Command="{Binding RetryFailedCommand}" Margin="0,0,8,8"
+                            Visibility="{Binding HasResultErrors, Converter={StaticResource BoolVisibility}}"/>
+                </WrapPanel>
+                <StackPanel Visibility="{Binding HasResultErrors, Converter={StaticResource BoolVisibility}}">
+                    <TextBlock Margin="0,4,0,0" FontSize="13">
+                        <Hyperlink Command="{Binding ToggleDetailsCommand}">Részletek az IT-nak</Hyperlink>
+                    </TextBlock>
+                    <StackPanel Visibility="{Binding ShowErrorDetails, Converter={StaticResource BoolVisibility}}" Margin="0,6,0,0">
+                        <TextBox Text="{Binding ErrorDetails, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                                 Height="150" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                 AutomationProperties.Name="Részletek az IT-nak"/>
+                        <Button Content="Másolás" HorizontalAlignment="Left" Margin="0,6,0,0" Command="{Binding CopyDetailsCommand}"/>
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- 4. Error -->
+            <StackPanel Visibility="{Binding Screen, Converter={StaticResource ScreenVisibility}, ConverterParameter=Error}">
+                <TextBlock Text="{Binding ErrorMessage}" FontSize="18" Foreground="Firebrick" Margin="0,0,0,16"/>
+                <WrapPanel>
+                    <Button x:Name="RetryButton" Content="Ú_jra" MinWidth="120" Margin="0,0,8,8" Command="{Binding RetryCommand}"
+                            Visibility="{Binding CanRetry, Converter={StaticResource BoolVisibility}}"/>
+                    <Button x:Name="OtherFileButton" Content="_Másik fájl" Margin="0,0,8,8" Command="{Binding NewFileCommand}"/>
+                </WrapPanel>
+                <TextBlock Margin="0,8,0,0" FontSize="13">
+                    <Hyperlink Command="{Binding ToggleDetailsCommand}">Részletek az IT-nak</Hyperlink>
+                </TextBlock>
+                <StackPanel Visibility="{Binding ShowErrorDetails, Converter={StaticResource BoolVisibility}}" Margin="0,6,0,0">
+                    <TextBox Text="{Binding ErrorDetails, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                             Height="150" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                             AutomationProperties.Name="Részletek az IT-nak"/>
+                    <Button Content="Másolás" HorizontalAlignment="Left" Margin="0,6,0,0" Command="{Binding CopyDetailsCommand}"/>
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </DockPanel>
+</Window>

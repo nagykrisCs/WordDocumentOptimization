@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12</LangVersion>
+    <RootNamespace>WordOptimization</RootNamespace>
+    <AssemblyName>WordOptimization</AssemblyName>
+    <StartupObject>WordOptimization.Program</StartupObject>
+    <Version>1.2.0</Version>
+    <!-- No developer paths (user names) in stack traces. -->
+    <PathMap>$(MSBuildProjectDirectory)=WordOptimization</PathMap>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- WPF leaves System.IO out of the implicit usings (Path clashes with System.Windows.Shapes.Path).
+       The code uses Path/File/Directory/IOException everywhere, so add it back for the whole project. -->
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <!-- Distribution: a single portable exe that needs no installed .NET runtime and no admin rights. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- Startup speed: no decompression on every launch, and code precompiled instead of JIT-compiled.
+         The exe gets bigger, but starts noticeably faster (especially with antivirus scanning it). -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <TieredPGO>true</TieredPGO>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
+    <PackageReference Include="Serilog.Extensions.Hosting" Version="8.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="6.0.0" />
+  </ItemGroup>
+
+  <!-- appsettings.json lives in Infrastructure/Configuration but is copied next to the exe. -->
+  <ItemGroup>
+    <None Remove="Infrastructure\Configuration\appsettings.json" />
+    <Content Include="Infrastructure\Configuration\appsettings.json"
+             Link="appsettings.json"
+             CopyToOutputDirectory="PreserveNewest"
+             ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
+  <!-- Tests live in Infrastructure/Tests in their own project (WordOptimization.Tests.csproj):
+       the app never references test packages, so Debug/Release restores can't conflict,
+       and the exe ships without any test code. -->
+  <ItemGroup>
+    <Compile Remove="Infrastructure\Tests\**" />
+    <None Remove="Infrastructure\Tests\**" />
+    <Content Remove="Infrastructure\Tests\**" />
+    <EmbeddedResource Remove="Infrastructure\Tests\**" />
+    <InternalsVisibleTo Include="WordOptimization.Tests" />
+  </ItemGroup>
+
+</Project>

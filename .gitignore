@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+*.user
+*.zip
+*.rtf
+*.RTF
+*.pdf
+*.log
+TestResults/

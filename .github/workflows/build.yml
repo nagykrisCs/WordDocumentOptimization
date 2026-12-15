@@ -36,6 +36,10 @@ jobs:
           $name = "WordOptimization-$version-win-x64"
           Compress-Archive -Path publish/WordOptimization.exe, publish/appsettings.json -DestinationPath "$name.zip"
           Copy-Item publish/WordOptimization.exe "$name.exe"
+          # Fingerprint: compare with  Get-FileHash .\WordOptimization.exe  on the PC that downloaded it.
+          $hash = (Get-FileHash "$name.exe" -Algorithm SHA256).Hash
+          "SHA256 $name.exe = $hash"
+          "$hash  $name.exe" | Set-Content "$name.exe.sha256"
           "NAME=$name" >> $env:GITHUB_ENV
           "VERSION=$version" >> $env:GITHUB_ENV
 
@@ -45,6 +49,7 @@ jobs:
           path: |
             ${{ env.NAME }}.zip
             ${{ env.NAME }}.exe
+            ${{ env.NAME }}.exe.sha256
 
       - name: Create release (or add the files to one made on GitHub)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -56,4 +61,4 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             gh release create "${{ github.ref_name }}" --title "Word Optimization ${{ env.VERSION }}" --notes "Hordozható Windows-program, telepítés nélkül. Töltsd le az .exe-t (vagy a .zip-et), és indítsd el."
           }
-          gh release upload "${{ github.ref_name }}" "${{ env.NAME }}.zip" "${{ env.NAME }}.exe" --clobber
+          gh release upload "${{ github.ref_name }}" "${{ env.NAME }}.zip" "${{ env.NAME }}.exe" "${{ env.NAME }}.exe.sha256" --clobber

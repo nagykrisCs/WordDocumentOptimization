@@ -9,6 +9,7 @@ using WordOptimization.Domain.Layout;
 using WordOptimization.Domain.Pagination;
 using WordOptimization.Domain.Reports;
 using WordOptimization.Infrastructure.FileSystem;
+using WordOptimization.Infrastructure.Rtf;
 using WordOptimization.Infrastructure.Tests.Fakes;
 using WordOptimization.Infrastructure.Threading;
 using WordOptimization.Infrastructure.Word;
@@ -29,11 +30,16 @@ public sealed class WordIntegrationTests : IDisposable
 
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 
-    private static OptimizeDocumentUseCase CreateUseCase(PageBreakMode mode, ManagerRoster? managers = null) =>
+    private static WordDocumentEngine Word() =>
+        new(OptionsFactory.Create(new WordOptions()), OptionsFactory.Create(new OptimizationOptions()),
+            [new WordRtfExporter(), new WordPdfExporter()],
+            new NullAppLogger<WordDocumentEngine>());
+
+    private static OptimizeDocumentUseCase CreateUseCase(PageBreakMode mode, ManagerRoster? managers = null, bool fastMode = false) =>
         new(new InputFileValidator(FileSystem),
-            new WordDocumentEngine(OptionsFactory.Create(new WordOptions()), OptionsFactory.Create(new OptimizationOptions()),
-                [new WordRtfExporter(), new WordPdfExporter()],
-                new NullAppLogger<WordDocumentEngine>()),
+            fastMode
+                ? new RtfDocumentEngine(Word(), OptionsFactory.Create(new RtfOptions()), new NullAppLogger<RtfDocumentEngine>())
+                : Word(),
             new PaginationPlanner(new EmployeeReportLocator(new ReportHeaderRecognizer())),
             new LayoutVerifier([new ReportSharesPageWithPreviousCheck(), new BlankPageBeforeReportCheck()]),
             new ReportPeriodReader(),
@@ -44,8 +50,38 @@ public sealed class WordIntegrationTests : IDisposable
             new NullAppLogger<OptimizeDocumentUseCase>(),
             managers);
 
-    private static Task<OptimizeDocumentResponse> RunAsync(PageBreakMode mode, OptimizeDocumentRequest request, ManagerRoster? managers = null) =>
-        new StaTaskRunner().RunAsync(() => CreateUseCase(mode, managers).Execute(request));
+    private static Task<OptimizeDocumentResponse> RunAsync(PageBreakMode mode, OptimizeDocumentRequest request, ManagerRoster? managers = null,
+        bool fastMode = false) =>
+        new StaTaskRunner().RunAsync(() => CreateUseCase(mode, managers, fastMode).Execute(request));
+
+    /// <summary>
+    /// Fast mode (RTF changed directly, Word only for the PDF), then the result is checked by the Word
+    /// method against Word's real page layout: nothing to add, no report sharing a page, no blank page.
+    /// </summary>
+    [WordFact]
+    public async Task Fast_mode_result_passes_the_real_Word_layout_check()
+    {
+        string input = Path.Combine(_directory, "AttendanceSheets.rtf");
+        File.WriteAllText(input,
+            new SapRtfBuilder().Report("10000001", 30).Report("90000002", 8).Report("10000003", 120, sapPages: 2).Report("10000004", 2).Build(),
+            Encoding.Latin1);
+
+        var fast = await RunAsync(PageBreakMode.ParagraphFormatting, new OptimizeDocumentRequest(input, ExportFormat.Both),
+            new ManagerRoster("90000002"), fastMode: true);
+
+        Assert.Equal(3, fast.ReportCount);
+        Assert.Equal(1, fast.ManagerReportCount);
+        Assert.Equal(4, fast.SavedFiles.Count);
+        Assert.All(fast.SavedFiles.Where(f => f.EndsWith(".pdf")), f => Assert.StartsWith("%PDF", File.ReadAllText(f)[..4]));
+        Assert.Empty(Directory.GetFiles(_directory, "*.source.rtf"));
+
+        foreach (string rtf in fast.SavedFiles.Where(f => f.EndsWith(".rtf")))
+        {
+            var check = await RunAsync(PageBreakMode.ParagraphFormatting, new OptimizeDocumentRequest(rtf, ExportFormat.Rtf));
+            Assert.Equal(0, check.PageBreaksInserted);
+            Assert.Empty(check.Warnings);
+        }
+    }
 
     [WordFact]
     public async Task Separates_the_managers_into_their_own_file()

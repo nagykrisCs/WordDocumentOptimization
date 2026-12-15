@@ -25,8 +25,8 @@ készülnek el. Ha valamelyik nem sikerül, a többi attól még elkészül.
 
 ![2. lépés – formátum](docs/kepernyokep-2.png)
 
-**3. Indítás** – kattints az **Indítás** gombra (vagy nyomj **Entert**). Nagy fájlnál ez néhány percig is
-tarthat. Ha meggondolod magad: **Mégse** (vagy **Esc**) – ilyenkor nem jön létre új fájl.
+**3. Indítás** – kattints az **Indítás** gombra (vagy nyomj **Entert**). Az RTF pár másodperc alatt kész;
+a PDF-hez a program a háttérben megnyitja a Wordöt, ez fél percig is eltarthat. Ha meggondolod magad: **Mégse** (vagy **Esc**) – ilyenkor nem jön létre új fájl.
 
 ![3. lépés – kész](docs/kepernyokep-3.png)
 

@@ -39,6 +39,32 @@ The first report is left alone, existing breaks are detected (processing twice a
 the document is re-read and re-checked before anything is saved. Reports may span several pages
 (`WarnWhenReportSpansMultiplePages` turns that into a warning).
 
+## Fast mode (`Rtf:FastMode`, default on)
+
+The SAP export is one big RTF table (one row per line, a tiny spacer row between reports, every report's title row
+has its own `\trowd`). `Infrastructure/Rtf` implements `IDocumentEngine` directly on the RTF text:
+
+* `SapRtfDocument` cuts the file into the part before the table, the rows (each ending with `\row`) and the end.
+  Changes are whole rows only, so everything else is written back byte for byte (without changes the output is
+  identical to the input).
+* `SapRtfReader` decodes the text (`\uN`, `\'hh` in the file's code page, pictures as `\u0001`) into the same
+  `ReportDocument` Word would give (a cell paragraph ends with `\r\a`), so the domain rules are unchanged.
+* A page break = a separator inserted before the row: `{\pard\pagebb\sb0\sa0\sl-20\slmult0\fs2\par}\intbl`
+  (a 1 pt paragraph with "page break before" that ends the table; `ManualBreak` uses `\page` instead). It goes
+  before the empty spacer row(s) in front of the title, so a spacer can never end up alone on a blank page.
+* Managers are removed by cutting their rows (title row up to the next report's title row).
+* Verification: the result is parsed again and planned again (must need no change, must hold exactly the expected
+  employee numbers). Page numbers are counted from the breaks in the RTF; page heights are not measured.
+* RTF output is written directly (no Word). For PDF the finished RTF is written to a temporary
+  `*.source.rtf`, opened by Word read-only and exported; the temporary file is deleted.
+* Anything else (not an RTF table in this layout, nested tables, text outside the table, section breaks, no title
+  found) falls back to the Word method automatically, and so does `Rtf:FastMode = false`.
+
+Checked against a real SAP sample: the whole run takes well under a second for the RTF, the output is the input plus
+the separators, a second run adds nothing, and rendering the result (LibreOffice) shows every report on a new page
+with no blank pages. `WordIntegrationTests.Fast_mode_result_passes_the_real_Word_layout_check` checks the result
+against Word's real page layout on a PC with Word.
+
 ## Architecture (Onion, one project)
 
 ```
